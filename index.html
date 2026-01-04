@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Studio Chat Pro + Profile</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 1. Dynamic Themes */
+        :root {
+            --bg-gradient: linear-gradient(-45deg, #0a0a0a, #1a1a2e, #0f0f0f, #16213e);
+            --primary-color: #2563eb; /* Blue */
+        }
+
+        .theme-cyber {
+            --bg-gradient: linear-gradient(-45deg, #0f0c29, #302b63, #24243e);
+            --primary-color: #e11d48; /* Rose */
+        }
+
+        body {
+            background: var(--bg-gradient);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            overflow: hidden;
+            transition: all 0.5s ease;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .glass-header {
+            background: rgba(26, 26, 26, 0.7);
+            backdrop-filter: blur(15px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .msg-anim {
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.8); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .btn-primary { background-color: var(--primary-color); }
+    </style>
+</head>
+<body id="main-body" class="text-white font-sans h-screen flex flex-col">
+
+    <div class="p-5 glass-header flex justify-between items-center sticky top-0 z-10">
+        <div>
+            <h1 id="logo" class="text-xl font-black tracking-tighter text-blue-400">STUDIO_CHAT</h1>
+            <p id="user-display" class="text-[10px] text-zinc-500 uppercase tracking-widest">Guest User</p>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="toggleTheme()" class="p-2 bg-zinc-800 rounded-full border border-white/10 text-xs">🎨 Theme</button>
+            <button onclick="clearChat()" class="p-2 bg-red-500/20 text-red-400 rounded-full border border-red-500/50 text-xs">Reset</button>
+        </div>
+    </div>
+
+    <div id="chat-box" class="flex-1 overflow-y-auto p-6 space-y-6"></div>
+
+    <div class="p-6">
+        <div class="flex gap-3 glass-header p-2 rounded-full border border-white/10 shadow-2xl">
+            <input id="message-input" type="text" placeholder="Type a message..." 
+                onkeypress="handleKeyPress(event)"
+                class="w-full bg-transparent px-4 py-2 text-sm focus:outline-none">
+            <button onclick="sendMessage()" class="btn-primary text-white p-3 rounded-full transition-all shadow-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const sendSound = new Audio('https://assets.mixkit.co/active_storage/sfx/2358/2358-preview.mp3');
+        let userName = localStorage.getItem('studio_user') || "";
+
+        window.onload = () => {
+            if (!userName) {
+                userName = prompt("Welcome! Aapka naam kya hai?") || "User_" + Math.floor(Math.random()*1000);
+                localStorage.setItem('studio_user', userName);
+            }
+            document.getElementById('user-display').innerText = "Logged in as: " + userName;
+            loadChats();
+        };
+
+        function toggleTheme() {
+            document.body.classList.toggle('theme-cyber');
+            const logo = document.getElementById('logo');
+            logo.classList.toggle('text-rose-500');
+            logo.classList.toggle('text-blue-400');
+        }
+
+        function handleKeyPress(e) { if (e.key === 'Enter') sendMessage(); }
+
+        function sendMessage() {
+            const input = document.getElementById('message-input');
+            if (input.value.trim() !== "") {
+                const text = input.value;
+                sendSound.play();
+                const msgObj = { name: userName, text: text, time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) };
+                appendMessage(msgObj, 'user');
+                saveChat(msgObj);
+                input.value = "";
+                document.getElementById('chat-box').scrollTop = document.getElementById('chat-box').scrollHeight;
+            }
+        }
+
+        function appendMessage(obj, type) {
+            const chatBox = document.getElementById('chat-box');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `flex flex-col ${type === 'user' ? 'items-end' : 'items-start'} msg-anim`;
+            
+            const bgColor = type === 'user' ? 'btn-primary shadow-blue-500/20' : 'bg-zinc-800/50 border border-zinc-700/50';
+            
+            msgDiv.innerHTML = `
+                <span class="text-[9px] text-zinc-500 mb-1 px-2">${obj.name || 'System'} • ${obj.time || ''}</span>
+                <div class="${bgColor} p-4 rounded-2xl ${type === 'user' ? 'rounded-br-none' : 'rounded-bl-none'} max-w-[85%]">
+                    <p class="text-sm font-light">${obj.text}</p>
+                </div>
+            `;
+            chatBox.appendChild(msgDiv);
+        }
+
+        function saveChat(msgObj) {
+            let chats = JSON.parse(localStorage.getItem('studio_messages_v2')) || [];
+            chats.push(msgObj);
+            localStorage.setItem('studio_messages_v2', JSON.stringify(chats));
+        }
+
+        function loadChats() {
+            let chats = JSON.parse(localStorage.getItem('studio_messages_v2')) || [];
+            if(chats.length === 0) appendMessage({name: 'SYSTEM', text: 'Cloud Storage Linked. Welcome '+userName}, 'system');
+            chats.forEach(msg => appendMessage(msg, 'user'));
+            const cb = document.getElementById('chat-box');
+            cb.scrollTop = cb.scrollHeight;
+        }
+
+        function clearChat() {
+            if(confirm("Saari chat delete kar dein?")) {
+                localStorage.removeItem('studio_messages_v2');
+                location.reload();
+            }
+        }
+    </script>
+</body>
+</html>
