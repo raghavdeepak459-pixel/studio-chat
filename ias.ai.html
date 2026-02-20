@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAS.AI - Functional Evaluator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #08080a; color: white; }
+        .glass { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06); }
+        .loader { border: 3px solid rgba(255, 255, 255, 0.1); border-top: 3px solid #6366f1; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="p-4 md:p-10">
+    <div class="max-w-6xl mx-auto">
+        
+        <!-- Navbar -->
+        <header class="flex justify-between items-center mb-12">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 p-2 rounded-xl shadow-lg shadow-indigo-600/20">
+                    <i class="fas fa-bolt text-white"></i>
+                </div>
+                <h1 class="text-2xl font-black uppercase tracking-tighter">IAS<span class="text-indigo-500">.AI</span></h1>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <select id="langSelect" class="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs font-bold outline-none cursor-pointer">
+                    <option value="English" class="bg-black">English</option>
+                    <option value="Hindi" class="bg-black">Hindi</option>
+                </select>
+                <a href="https://chat.whatsapp.com/FyYue8D0TKX0f8l7fNvsNa" target="_blank" class="bg-green-600 hover:bg-green-500 px-4 py-2 rounded-lg text-xs font-black flex items-center gap-2 transition-all">
+                    <i class="fab fa-whatsapp"></i> GROUP
+                </a>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+            
+            <!-- Input Side -->
+            <div class="space-y-6">
+                <div class="glass p-6 rounded-3xl">
+                    <label class="text-[10px] font-black text-indigo-500 uppercase tracking-widest mb-4 block">1. Write Question</label>
+                    <textarea id="qInput" class="w-full bg-transparent border-none p-0 text-xl font-bold focus:ring-0 outline-none h-24 placeholder:text-gray-800 resize-none" placeholder="Yahan prashn likhein..."></textarea>
+                </div>
+
+                <div class="glass p-6 rounded-3xl shadow-2xl">
+                    <label class="text-[10px] font-black text-indigo-500 uppercase tracking-widest mb-4 block">2. Write Your Answer</label>
+                    <textarea id="aInput" class="w-full bg-transparent border-none p-0 text-md leading-relaxed focus:ring-0 outline-none h-80 placeholder:text-gray-800 resize-none" placeholder="Apna uttar yahan paste karein..."></textarea>
+                    
+                    <button onclick="evaluateNow()" id="mainBtn" class="w-full mt-6 bg-indigo-600 hover:bg-indigo-500 py-5 rounded-2xl font-black text-sm flex items-center justify-center gap-3 transition-all active:scale-95 shadow-xl shadow-indigo-600/20">
+                        <i class="fas fa-wand-sparkles"></i> <span id="btnText">ANALYZE NOW</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Result Side -->
+            <div id="resultContainer" class="bg-[#0f0f12] border border-white/5 rounded-[2.5rem] p-8 min-h-[500px] relative overflow-hidden shadow-2xl">
+                
+                <!-- Initial View -->
+                <div id="emptyView" class="h-full flex flex-col items-center justify-center text-center py-20">
+                    <div class="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-6">
+                        <i class="fas fa-brain text-gray-700 text-2xl"></i>
+                    </div>
+                    <h3 class="text-gray-600 font-black text-xs tracking-widest uppercase">No Analysis Yet</h3>
+                    <p class="text-[10px] text-gray-700 mt-2 px-10">Sawaal aur uttar bharein aur check button par click karein.</p>
+                </div>
+
+                <!-- Loader -->
+                <div id="loadingView" class="hidden absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center z-50">
+                    <div class="loader mb-4"></div>
+                    <p class="text-indigo-400 font-black text-[10px] uppercase tracking-[0.3em] animate-pulse">AI is Evaluating...</p>
+                </div>
+
+                <!-- Result Content -->
+                <div id="contentView" class="hidden">
+                    <div class="flex justify-between items-end mb-10 pb-6 border-b border-white/5">
+                        <div>
+                            <p class="text-[10px] font-black text-indigo-500 uppercase tracking-widest mb-1">Total Score</p>
+                            <h3 id="scoreDisplay" class="text-7xl font-black text-white">0<span class="text-2xl text-gray-700">/10</span></h3>
+                        </div>
+                        <div class="bg-indigo-600/10 p-4 rounded-2xl text-indigo-500">
+                            <i class="fas fa-check-double text-2xl"></i>
+                        </div>
+                    </div>
+
+                    <div class="space-y-8">
+                        <div>
+                            <h4 class="text-xs font-black text-gray-400 mb-3 uppercase tracking-widest flex items-center gap-2">
+                                <i class="fas fa-quote-left text-indigo-500"></i> Feedback
+                            </h4>
+                            <p id="feedbackDisplay" class="text-sm text-gray-300 leading-relaxed font-medium"></p>
+                        </div>
+
+                        <div>
+                            <h4 class="text-xs font-black text-gray-400 mb-4 uppercase tracking-widest flex items-center gap-2">
+                                <i class="fas fa-list-ul text-green-500"></i> Improvements
+                            </h4>
+                            <div id="impList" class="space-y-3"></div>
+                        </div>
+                        
+                        <div class="pt-6">
+                            <a href="https://chat.whatsapp.com/FyYue8D0TKX0f8l7fNvsNa" target="_blank" class="w-full bg-green-600/10 border border-green-600/20 p-4 rounded-2xl flex items-center justify-between group hover:bg-green-600 transition-all">
+                                <div class="flex items-center gap-3">
+                                    <i class="fab fa-whatsapp text-green-500 group-hover:text-white text-xl"></i>
+                                    <span class="text-xs font-black text-green-500 group-hover:text-white uppercase tracking-widest">Join Toppers Group</span>
+                                </div>
+                                <i class="fas fa-arrow-right text-green-500 group-hover:text-white"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Copy Link Section -->
+        <footer class="mt-20 text-center pb-10 border-t border-white/5 pt-10">
+            <p class="text-[10px] text-gray-600 font-black uppercase tracking-widest mb-4">WhatsApp link kaam nahi kar rahi?</p>
+            <div class="flex justify-center items-center gap-4">
+                <input type="text" readonly value="https://chat.whatsapp.com/FyYue8D0TKX0f8l7fNvsNa" class="bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-[10px] text-gray-500 w-64 outline-none">
+                <button onclick="copyURL()" class="bg-white/10 hover:bg-white/20 px-4 py-2 rounded-lg text-[10px] font-black uppercase transition-all">Copy</button>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        const API_KEY = ""; // Environment handles this
+        const WHATSAPP_URL = "https://chat.whatsapp.com/FyYue8D0TKX0f8l7fNvsNa";
+
+        function copyURL() {
+            const el = document.createElement('textarea');
+            el.value = WHATSAPP_URL;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+            alert("Link Copied!");
+        }
+
+        async function evaluateNow() {
+            const q = document.getElementById('qInput').value;
+            const a = document.getElementById('aInput').value;
+            const lang = document.getElementById('langSelect').value;
+
+            if (!q || !a) {
+                alert("Sawaal aur Uttar dono zaruri hain!");
+                return;
+            }
+
+            // UI Loading State
+            document.getElementById('loadingView').classList.remove('hidden');
+            document.getElementById('mainBtn').disabled = true;
+            document.getElementById('btnText').innerText = "Checking...";
+
+            const prompt = `Evaluate as a UPSC examiner in ${lang}. Question: ${q} Answer: ${a}. Return JSON ONLY: { "score": 7, "feedback": "Detailed paragraph", "improvements": ["Point 1", "Point 2", "Point 3"] }`;
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${API_KEY}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        generationConfig: { responseMimeType: "application/json" }
+                    })
+                });
+
+                const data = await response.json();
+                const result = JSON.parse(data.candidates[0].content.parts[0].text);
+
+                // Update UI with Results
+                document.getElementById('emptyView').classList.add('hidden');
+                document.getElementById('contentView').classList.remove('hidden');
+                
+                document.getElementById('scoreDisplay').innerHTML = `${result.score}<span class="text-2xl text-gray-700">/10</span>`;
+                document.getElementById('feedbackDisplay').innerText = result.feedback;
+
+                const list = document.getElementById('impList');
+                list.innerHTML = "";
+                result.improvements.forEach(point => {
+                    const div = document.createElement('div');
+                    div.className = "bg-white/5 border border-white/5 p-4 rounded-xl text-[11px] text-gray-400 flex gap-3 italic";
+                    div.innerHTML = `<i class="fas fa-caret-right text-indigo-500 mt-0.5"></i> ${point}`;
+                    list.appendChild(div);
+                });
+
+                // Smooth Scroll on Mobile
+                if(window.innerWidth < 1024) {
+                    document.getElementById('resultContainer').scrollIntoView({ behavior: 'smooth' });
+                }
+
+            } catch (err) {
+                console.error(err);
+                alert("Error! AI is busy, please click again.");
+            } finally {
+                document.getElementById('loadingView').classList.add('hidden');
+                document.getElementById('mainBtn').disabled = false;
+                document.getElementById('btnText').innerText = "ANALYZE NOW";
+            }
+        }
+    </script>
+</body>
+</html>
+
